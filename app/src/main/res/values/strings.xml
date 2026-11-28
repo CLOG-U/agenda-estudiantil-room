@@ -8,6 +8,14 @@
     <string name="save">Guardar</string>
     <string name="cancel">Cancelar</string>
     <string name="edit">Editar</string>
+    <string name="view_details">Ver detalle</string>
+    <string name="delivery_details">Detalle de la entrega</string>
+    <string name="close">Cerrar</string>
+    <string name="no_notes">Sin notas.</string>
+    <string name="status_completed">Completada</string>
+    <string name="status_pending">Pendiente</string>
+    <string name="delivery_missing">Esta entrega ya no está disponible.</string>
+    <string name="detail_read_error">No se pudo leer la entrega. Cierra el detalle y vuelve a intentarlo.</string>
     <string name="delete">Eliminar</string>
     <string name="progress_title">Progreso</string>
     <string name="progress_count">%1$d de %2$d completadas</string>

@@ -10,8 +10,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.clogu.agendaroom.data.AgendaDatabase
 import com.clogu.agendaroom.data.Delivery
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -21,6 +25,8 @@ internal data class DeliveryEditor(
     val subject: String = "",
     val notes: String = "",
 )
+
+internal data class DeliveryDetails(val delivery: Delivery?, val readFailed: Boolean = false)
 
 internal class AgendaViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AgendaDatabase.get(application).deliveries()
@@ -34,6 +40,15 @@ internal class AgendaViewModel(application: Application) : AndroidViewModel(appl
         private set
     var writeFailed by mutableStateOf(false)
         private set
+
+    fun observeDelivery(id: Long): Flow<DeliveryDetails> = dao.observeDelivery(id)
+        .distinctUntilChanged()
+        .map { DeliveryDetails(it) }
+        .catch { error ->
+            if (error !is SQLiteException) throw error
+            Log.e("AgendaRoom", "Error al consultar una entrega", error)
+            emit(DeliveryDetails(delivery = null, readFailed = true))
+        }
 
     fun openEditor(delivery: Delivery? = null) {
         writeFailed = false
@@ -65,8 +80,9 @@ internal class AgendaViewModel(application: Application) : AndroidViewModel(appl
             val id = draft.id
             if (id == null) {
                 dao.add(Delivery(title, subject, notes))
-            } else {
-                dao.edit(id, title, subject, notes)
+            } else if (dao.edit(id, title, subject, notes) == 0) {
+                writeFailed = true
+                return@write
             }
             editor = null
         }

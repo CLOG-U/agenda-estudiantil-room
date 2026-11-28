@@ -6,6 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -33,7 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +65,7 @@ internal fun AgendaScreen(model: AgendaViewModel = viewModel()) {
     val deliveries by model.deliveries.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(DeliveryFilter.All) }
     var deletionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { insets ->
         Box(
@@ -120,11 +125,29 @@ internal fun AgendaScreen(model: AgendaViewModel = viewModel()) {
                             delivery = delivery,
                             enabled = !model.writing,
                             onChecked = { model.setCompleted(delivery, it) },
+                            onOpen = { detailId = delivery.id },
                             onEdit = { model.openEditor(delivery) },
                             onDelete = { deletionId = delivery.id },
                         )
                     }
                 }
+            }
+        }
+    }
+
+    detailId?.let { id ->
+        key(id) {
+            val flow = remember(model, id) { model.observeDelivery(id) }
+            val details: DeliveryDetails? by flow.collectAsStateWithLifecycle(initialValue = null)
+            if (model.editor == null) {
+                DeliveryDetailsDialog(
+                    details = details,
+                    enabled = !model.writing,
+                    writeFailed = model.writeFailed,
+                    onEdit = { model.openEditor(it) },
+                    onChecked = model::setCompleted,
+                    onDismiss = { detailId = null },
+                )
             }
         }
     }
@@ -184,11 +207,13 @@ private fun ProgressCard(completed: Int, total: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeliveryCard(
     delivery: Delivery,
     enabled: Boolean,
     onChecked: (Boolean) -> Unit,
+    onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -227,7 +252,13 @@ private fun DeliveryCard(
                     }
                 }
             }
-            Row(Modifier.align(Alignment.End)) {
+            FlowRow(
+                modifier = Modifier.align(Alignment.End),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = onOpen, enabled = enabled) {
+                    Text(stringResource(R.string.view_details))
+                }
                 TextButton(onClick = onEdit, enabled = enabled) { Text(stringResource(R.string.edit)) }
                 TextButton(onClick = onDelete, enabled = enabled) {
                     Text(stringResource(R.string.delete))
@@ -235,6 +266,59 @@ private fun DeliveryCard(
             }
         }
     }
+}
+
+@Composable
+private fun DeliveryDetailsDialog(
+    details: DeliveryDetails?,
+    enabled: Boolean,
+    writeFailed: Boolean,
+    onEdit: (Delivery) -> Unit,
+    onChecked: (Delivery, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val delivery = details?.delivery
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delivery_details)) },
+        text = {
+            when {
+                details == null -> CircularProgressIndicator()
+                details.readFailed -> Text(stringResource(R.string.detail_read_error))
+                delivery == null -> Text(stringResource(R.string.delivery_missing))
+                else -> Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(delivery.title, style = MaterialTheme.typography.titleMedium)
+                    Text(delivery.subject, color = MaterialTheme.colorScheme.primary)
+                    Text(delivery.notes.ifBlank { stringResource(R.string.no_notes) })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val label = stringResource(R.string.completion_description, delivery.title)
+                        Checkbox(
+                            checked = delivery.completed,
+                            onCheckedChange = { onChecked(delivery, it) },
+                            enabled = enabled,
+                            modifier = Modifier.semantics { contentDescription = label },
+                        )
+                        val status = if (delivery.completed) R.string.status_completed else R.string.status_pending
+                        Text(stringResource(status))
+                    }
+                    if (writeFailed) WriteError()
+                }
+            }
+        },
+        confirmButton = {
+            if (delivery != null) {
+                TextButton(onClick = { onEdit(delivery) }, enabled = enabled) {
+                    Text(stringResource(R.string.edit))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
+    )
 }
 
 @Composable
