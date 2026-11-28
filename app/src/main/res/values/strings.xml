@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Agenda estudiantil</string>
+    <string name="new_delivery">Nueva entrega</string>
+    <string name="edit_delivery">Editar entrega</string>
+    <string name="title_field">Título</string>
+    <string name="subject_field">Materia</string>
+    <string name="notes_field">Notas (opcional)</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="edit">Editar</string>
+    <string name="delete">Eliminar</string>
+    <string name="progress_title">Progreso</string>
+    <string name="progress_count">%1$d de %2$d completadas</string>
+    <string name="all">Todas</string>
+    <string name="pending">Pendientes</string>
+    <string name="completed">Completadas</string>
+    <string name="empty_all">Todavía no tienes entregas.</string>
+    <string name="empty_pending">No tienes entregas pendientes.</string>
+    <string name="empty_completed">Todavía no has completado entregas.</string>
+    <string name="delete_title">¿Eliminar esta entrega?</string>
+    <string name="completion_description">Estado de %1$s</string>
+    <string name="write_error">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+</resources>
